@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Estoque</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2980b9;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --gray: #95a5a6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary);
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .low-stock {
+            color: var(--warning);
+            font-weight: 600;
+        }
+        
+        .out-of-stock {
+            color: var(--danger);
+            font-weight: 600;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .close {
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--gray);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid var(--primary);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .dashboard-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        
+        .dashboard-card h3 {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 10px;
+        }
+        
+        .dashboard-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f5f7fa;
+        }
+        
+        .login-card {
+            background-color: white;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .login-title {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--dark);
+        }
+        
+        .alert {
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            table {
+                font-size: 14px;
+            }
+            
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de Login -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <h2 class="login-title">Controle de Estoque</h2>
+            <div id="loginAlert" class="alert alert-danger" style="display: none;">
+                Usuário ou senha incorretos!
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" for="username">Usuário</label>
+                    <input type="text" id="username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Senha</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Entrar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Aplicativo Principal (inicialmente oculto) -->
+    <div id="appScreen" style="display: none;">
+        <header>
+            <div class="container">
+                <div class="header-content">
+                    <div class="logo">Controle de Estoque</div>
+                    <div class="user-info">
+                        <span id="userWelcome">Bem-vindo, Usuário</span>
+                        <button id="logoutBtn" class="btn btn-primary">Sair</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="container">
+            <div class="tabs">
+                <div class="tab active" data-tab="dashboard">Dashboard</div>
+                <div class="tab" data-tab="products">Produtos</div>
+                <div class="tab" data-tab="movements">Movimentações</div>
+            </div>
+
+            <!-- Dashboard -->
+            <div id="dashboard" class="tab-content active">
+                <div class="dashboard-cards">
+                    <div class="dashboard-card">
+                        <h3>Total de Produtos</h3>
+                        <div class="value" id="totalProducts">0</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Valor Total do Estoque</h3>
+                        <div class="value" id="totalValue">R$ 0,00</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Produtos com Estoque Baixo</h3>
+                        <div class="value" id="lowStockProducts">0</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Produtos em Falta</h3>
+                        <div class="value" id="outOfStockProducts">0</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Produtos com Estoque Baixo</div>
+                    </div>
+                    <table id="lowStockTable">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Estoque Atual</th>
+                                <th>Estoque Mínimo</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Dados serão preenchidos via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Produtos -->
+            <div id="products" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Lista de Produtos</div>
+                        <button id="addProductBtn" class="btn btn-primary">Adicionar Produto</button>
+                    </div>
+                    <table id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Estoque</th>
+                                <th>Estoque Mínimo</th>
+                                <th>Preço</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Dados serão preenchidos via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Movimentações -->
+            <div id="movements" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Histórico de Movimentações</div>
+                        <button id="addMovementBtn" class="btn btn-primary">Nova Movimentação</button>
+                    </div>
+                    <table id="movementsTable">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Produto</th>
+                                <th>Tipo</th>
+                                <th>Quantidade</th>
+                                <th>Usuário</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Dados serão preenchidos via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Adicionar/Editar Produto -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="productModalTitle">Adicionar Produto</h3>
+                <span class="close">&times;</span>
+            </div>
+            <form id="productForm">
+                <div class="form-group">
+                    <label class="form-label" for="productCode">Código do Produto</label>
+                    <input type="text" id="productCode" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="productName">Nome do Produto</label>
+                    <input type="text" id="productName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="productCategory">Categoria</label>
+                    <input type="text" id="productCategory" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="productStock">Estoque Inicial</label>
+                    <input type="number" id="productStock" class="form-control" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="productMinStock">Estoque Mínimo</label>
+                    <input type="number" id="productMinStock" class="form-control" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="productPrice">Preço (R$)</label>
+                    <input type="number" id="productPrice" class="form-control" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                    <button type="button" class="btn" id="cancelProductBtn">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Movimentação de Estoque -->
+    <div id="movementModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nova Movimentação</h3>
+                <span class="close">&times;</span>
+            </div>
+            <form id="movementForm">
+                <div class="form-group">
+                    <label class="form-label" for="movementProduct">Produto</label>
+                    <select id="movementProduct" class="form-control" required>
+                        <option value="">Selecione um produto</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="movementType">Tipo de Movimentação</label>
+                    <select id="movementType" class="form-control" required>
+                        <option value="entrada">Entrada</option>
+                        <option value="saida">Saída</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="movementQuantity">Quantidade</label>
+                    <input type="number" id="movementQuantity" class="form-control" min="1" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                    <button type="button" class="btn" id="cancelMovementBtn">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Dados de exemplo (em um sistema real, isso viria de um backend)
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+        let movements = JSON.parse(localStorage.getItem('movements')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        
+        // Usuários de exemplo (em um sistema real, isso viria de um backend seguro)
+        const users = [
+            { username: 'admin', password: 'admin123', name: 'Administrador' },
+            { username: 'user', password: 'user123', name: 'Usuário Padrão' }
+        ];
+        
+        // Verificar se o usuário já está logado
+        if (currentUser) {
+            showAppScreen();
+        } else {
+            showLoginScreen();
+        }
+        
+        // Elementos da tela de login
+        const loginScreen = document.getElementById('loginScreen');
+        const loginForm = document.getElementById('loginForm');
+        const loginAlert = document.getElementById('loginAlert');
+        
+        // Elementos do aplicativo principal
+        const appScreen = document.getElementById('appScreen');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const userWelcome = document.getElementById('userWelcome');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        // Elementos do Dashboard
+        const totalProductsEl = document.getElementById('totalProducts');
+        const totalValueEl = document.getElementById('totalValue');
+        const lowStockProductsEl = document.getElementById('lowStockProducts');
+        const outOfStockProductsEl = document.getElementById('outOfStockProducts');
+        const lowStockTable = document.getElementById('lowStockTable').querySelector('tbody');
+        
+        // Elementos da tela de Produtos
+        const productsTable = document.getElementById('productsTable').querySelector('tbody');
+        const addProductBtn = document.getElementById('addProductBtn');
+        
+        // Elementos da tela de Movimentações
+        const movementsTable = document.getElementById('movementsTable').querySelector('tbody');
+        const addMovementBtn = document.getElementById('addMovementBtn');
+        
+        // Modais
+        const productModal = document.getElementById('productModal');
+        const movementModal = document.getElementById('movementModal');
+        const productForm = document.getElementById('productForm');
+        const movementForm = document.getElementById('movementForm');
+        const closeButtons = document.querySelectorAll('.close');
+        const cancelProductBtn = document.getElementById('cancelProductBtn');
+        const cancelMovementBtn = document.getElementById('cancelMovementBtn');
+        
+        // Funções de controle de tela
+        function showLoginScreen() {
+            loginScreen.style.display = 'flex';
+            appScreen.style.display = 'none';
+        }
+        
+        function showAppScreen() {
+            loginScreen.style.display = 'none';
+            appScreen.style.display = 'block';
+            userWelcome.textContent = `Bem-vindo, ${currentUser.name}`;
+            updateDashboard();
+            renderProductsTable();
+            renderMovementsTable();
+            populateMovementProducts();
+        }
+        
+        // Event Listeners para login/logout
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const user = users.find(u => u.username === username && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                loginAlert.style.display = 'none';
+                showAppScreen();
+            } else {
+                loginAlert.style.display = 'block';
+            }
+        });
+        
+        logoutBtn.addEventListener('click', function() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            showLoginScreen();
+        });
+        
+        // Navegação por abas
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                
+                // Atualizar aba ativa
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Mostrar conteúdo correspondente
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === tabId) {
+                        content.classList.add('active');
+                    }
+                });
+            });
+        });
+        
+        // Atualizar dashboard
+        function updateDashboard() {
+            // Calcular totais
+            const totalProducts = products.length;
+            const totalValue = products.reduce((sum, product) => sum + (product.stock * product.price), 0);
+            const lowStockProducts = products.filter(p => p.stock > 0 && p.stock <= p.minStock).length;
+            const outOfStockProducts = products.filter(p => p.stock === 0).length;
+            
+            // Atualizar elementos
+            totalProductsEl.textContent = totalProducts;
+            totalValueEl.textContent = `R$ ${totalValue.toFixed(2)}`;
+            lowStockProductsEl.textContent = lowStockProducts;
+            outOfStockProductsEl.textContent = outOfStockProducts;
+            
+            // Atualizar tabela de estoque baixo
+            lowStockTable.innerHTML = '';
+            const lowStockItems = products.filter(p => p.stock > 0 && p.stock <= p.minStock);
+            
+            if (lowStockItems.length === 0) {
+                lowStockTable.innerHTML = '<tr><td colspan="4" style="text-align: center;">Nenhum produto com estoque baixo</td></tr>';
+            } else {
+                lowStockItems.forEach(product => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${product.name}</td>
+                        <td>${product.stock}</td>
+                        <td>${product.minStock}</td>
+                        <td>
+                            <button class="action-btn btn-primary" onclick="editProduct('${product.code}')">Editar</button>
+                            <button class="action-btn btn-warning" onclick="addStockMovement('${product.code}', 'entrada')">Adicionar Estoque</button>
+                        </td>
+                    `;
+                    lowStockTable.appendChild(row);
+                });
+            }
+        }
+        
+        // Renderizar tabela de produtos
+        function renderProductsTable() {
+            productsTable.innerHTML = '';
+            
+            if (products.length === 0) {
+                productsTable.innerHTML = '<tr><td colspan="7" style="text-align: center;">Nenhum produto cadastrado</td></tr>';
+            } else {
+                products.forEach(product => {
+                    const row = document.createElement('tr');
+                    const stockClass = product.stock === 0 ? 'out-of-stock' : (product.stock <= product.minStock ? 'low-stock' : '');
+                    
+                    row.innerHTML = `
+                        <td>${product.code}</td>
+                        <td>${product.name}</td>
+                        <td>${product.category || '-'}</td>
+                        <td class="${stockClass}">${product.stock}</td>
+                        <td>${product.minStock}</td>
+                        <td>R$ ${product.price.toFixed(2)}</td>
+                        <td class="action-buttons">
+                            <button class="action-btn btn-primary" onclick="editProduct('${product.code}')">Editar</button>
+                            <button class="action-btn btn-warning" onclick="addStockMovement('${product.code}', 'entrada')">Entrada</button>
+                            <button class="action-btn btn-danger" onclick="addStockMovement('${product.code}', 'saida')">Saída</button>
+                            <button class="action-btn btn-danger" onclick="deleteProduct('${product.code}')">Excluir</button>
+                        </td>
+                    `;
+                    productsTable.appendChild(row);
+                });
+            }
+        }
+        
+        // Renderizar tabela de movimentações
+        function renderMovementsTable() {
+            movementsTable.innerHTML = '';
+            
+            if (movements.length === 0) {
+                movementsTable.innerHTML = '<tr><td colspan="5" style="text-align: center;">Nenhuma movimentação registrada</td></tr>';
+            } else {
+                // Ordenar movimentações por data (mais recente primeiro)
+                const sortedMovements = [...movements].sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                sortedMovements.forEach(movement => {
+                    const row = document.createElement('tr');
+                    const date = new Date(movement.date).toLocaleDateString('pt-BR');
+                    
+                    row.innerHTML = `
+                        <td>${date}</td>
+                        <td>${movement.productName}</td>
+                        <td>${movement.type === 'entrada' ? 'Entrada' : 'Saída'}</td>
+                        <td>${movement.quantity}</td>
+                        <td>${movement.user}</td>
+                    `;
+                    movementsTable.appendChild(row);
+                });
+            }
+        }
+        
+        // Popular select de produtos no modal de movimentação
+        function populateMovementProducts() {
+            const movementProductSelect = document.getElementById('movementProduct');
+            movementProductSelect.innerHTML = '<option value="">Selecione um produto</option>';
+            
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.code;
+                option.textContent = product.name;
+                movementProductSelect.appendChild(option);
+            });
+        }
+        
+        // Funções para manipulação de produtos
+        function addProduct() {
+            document.getElementById('productModalTitle').textContent = 'Adicionar Produto';
+            productForm.reset();
+            productModal.style.display = 'flex';
+        }
+        
+        function editProduct(code) {
+            const product = products.find(p => p.code === code);
+            if (!product) return;
+            
+            document.getElementById('productModalTitle').textContent = 'Editar Produto';
+            document.getElementById('productCode').value = product.code;
+            document.getElementById('productCode').disabled = true; // Não permitir alterar o código
+            document.getElementById('productName').value = product.name;
+            document.getElementById('productCategory').value = product.category || '';
+            document.getElementById('productStock').value = product.stock;
+            document.getElementById('productMinStock').value = product.minStock;
+            document.getElementById('productPrice').value = product.price;
+            
+            productModal.style.display = 'flex';
+        }
+        
+        function deleteProduct(code) {
+            if (confirm('Tem certeza que deseja excluir este produto?')) {
+                products = products.filter(p => p.code !== code);
+                localStorage.setItem('products', JSON.stringify(products));
+                renderProductsTable();
+                updateDashboard();
+            }
+        }
+        
+        // Funções para movimentação de estoque
+        function addStockMovement(code, type) {
+            const product = products.find(p => p.code === code);
+            if (!product) return;
+            
+            document.getElementById('movementProduct').value = code;
+            document.getElementById('movementType').value = type;
+            document.getElementById('movementQuantity').value = '';
+            
+            movementModal.style.display = 'flex';
+        }
+        
+        // Event Listeners para modais
+        addProductBtn.addEventListener('click', addProduct);
+        
+        addMovementBtn.addEventListener('click', function() {
+            movementForm.reset();
+            movementModal.style.display = 'flex';
+        });
+        
+        closeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                productModal.style.display = 'none';
+                movementModal.style.display = 'none';
+            });
+        });
+        
+        cancelProductBtn.addEventListener('click', function() {
+            productModal.style.display = 'none';
+        });
+        
+        cancelMovementBtn.addEventListener('click', function() {
+            movementModal.style.display = 'none';
+        });
+        
+        // Fechar modais ao clicar fora deles
+        window.addEventListener('click', function(event) {
+            if (event.target === productModal) {
+                productModal.style.display = 'none';
+            }
+            if (event.target === movementModal) {
+                movementModal.style.display = 'none';
+            }
+        });
+        
+        // Formulário de produto
+        productForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const code = document.getElementById('productCode').value;
+            const name = document.getElementById('productName').value;
+            const category = document.getElementById('productCategory').value;
+            const stock = parseInt(document.getElementById('productStock').value) || 0;
+            const minStock = parseInt(document.getElementById('productMinStock').value) || 0;
+            const price = parseFloat(document.getElementById('productPrice').value) || 0;
+            
+            // Verificar se é edição ou novo produto
+            const existingIndex = products.findIndex(p => p.code === code);
+            
+            if (existingIndex >= 0) {
+                // Atualizar produto existente
+                products[existingIndex] = {
+                    ...products[existingIndex],
+                    name,
+                    category,
+                    stock,
+                    minStock,
+                    price
+                };
+            } else {
+                // Verificar se o código já existe
+                if (products.find(p => p.code === code)) {
+                    alert('Já existe um produto com este código!');
+                    return;
+                }
+                
+                // Adicionar novo produto
+                products.push({
+                    code,
+                    name,
+                    category,
+                    stock,
+                    minStock,
+                    price
+                });
+            }
+            
+            // Salvar no localStorage
+            localStorage.setItem('products', JSON.stringify(products));
+            
+            // Atualizar interface
+            renderProductsTable();
+            updateDashboard();
+            populateMovementProducts();
+            
+            // Fechar modal
+            productModal.style.display = 'none';
+        });
+        
+        // Formulário de movimentação
+        movementForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const productCode = document.getElementById('movementProduct').value;
+            const type = document.getElementById('movementType').value;
+            const quantity = parseInt(document.getElementById('movementQuantity').value);
+            
+            if (!productCode) {
+                alert('Selecione um produto!');
+                return;
+            }
+            
+            const product = products.find(p => p.code === productCode);
+            if (!product) return;
+            
+            // Verificar se há estoque suficiente para saída
+            if (type === 'saida' && product.stock < quantity) {
+                alert('Estoque insuficiente para esta saída!');
+                return;
+            }
+            
+            // Atualizar estoque do produto
+            if (type === 'entrada') {
+                product.stock += quantity;
+            } else {
+                product.stock -= quantity;
+            }
+            
+            // Registrar movimentação
+            movements.push({
+                date: new Date().toISOString(),
+                productCode,
+                productName: product.name,
+                type,
+                quantity,
+                user: currentUser.name
+            });
+            
+            // Salvar no localStorage
+            localStorage.setItem('products', JSON.stringify(products));
+            localStorage.setItem('movements', JSON.stringify(movements));
+            
+            // Atualizar interface
+            renderProductsTable();
+            updateDashboard();
+            renderMovementsTable();
+            
+            // Fechar modal
+            movementModal.style.display = 'none';
+        });
+        
+        // Inicializar dados de exemplo se não houver dados
+        if (products.length === 0) {
+            products = [
+                {
+                    code: '001',
+                    name: 'Notebook Dell',
+                    category: 'Informática',
+                    stock: 5,
+                    minStock: 3,
+                    price: 2500.00
+                },
+                {
+                    code: '002',
+                    name: 'Mouse Logitech',
+                    category: 'Informática',
+                    stock: 15,
+                    minStock: 10,
+                    price: 89.90
+                },
+                {
+                    code: '003',
+                    name: 'Teclado Mecânico',
+                    category: 'Informática',
+                    stock: 8,
+                    minStock: 5,
+                    price: 299.90
+                },
+                {
+                    code: '004',
+                    name: 'Monitor 24"',
+                    category: 'Informática',
+                    stock: 3,
+                    minStock: 2,
+                    price: 899.00
+                }
+            ];
+            localStorage.setItem('products', JSON.stringify(products));
+        }
+        
+        // Tornar funções disponíveis globalmente para os botões onclick
+        window.editProduct = editProduct;
+        window.deleteProduct = deleteProduct;
+        window.addStockMovement = addStockMovement;
+    </script>
+</body>
+</html>
